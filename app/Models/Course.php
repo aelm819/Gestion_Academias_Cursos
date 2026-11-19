@@ -6,5 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Course extends Model
 {
-    //
+    public function students() {
+        return $this->belongsToMany(Student::class)
+        ->withPivot('enrolled_at');
+
+    }
+
+    public function academy() {
+        return $this->belongsTo(Academy::class);
+    }
 }
