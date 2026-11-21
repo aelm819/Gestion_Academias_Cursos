@@ -32,4 +32,8 @@ class User extends Authenticatable
 
     }
 
+    public function academies() {
+        return $this->hasMany(Academy::class);
+    }
+
 }
