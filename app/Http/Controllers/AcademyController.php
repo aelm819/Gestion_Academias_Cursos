@@ -64,8 +64,10 @@ class AcademyController extends Controller
      */
     public function destroy(Request $request, Academy $academy)
     {
+        // Gate::autorize('delete', $academy);
         abort_unless($academy->user_id === $request->user()->id, 403, 'No autorizado');
         $academy->delete();
         return response()->json('Sin Contenido', 204);
+        // return response()->noContent(204);
     }
 }

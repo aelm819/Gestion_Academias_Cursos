@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Academy;
 use App\Models\Course;
+use App\Models\Student;
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
@@ -75,5 +76,39 @@ class CourseController extends Controller
         abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
         $course->delete();
         return response()->json('Sin Contenido');
+    }
+
+    /**
+     * ver los Estudiantes de una Curso
+     */
+    public function students(Course $course) {
+        $course->students;
+        return response()->json($course);
+    }
+
+    /**
+     * Enrolar estudiantes en un curso
+     */
+    public function enroll(Request $request, Course $course, Student $student){
+        // 1. Autorización: comprobamos que el curso pertenece a una academia del usuario autenticado
+        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
+        
+        // 2. Enrolamos usando attach() sobre la relación N:N
+        $course->students()->attach($student->id);
+
+        return response()->json(['message' => 'Estudiante enrolado correctamente']);
+    }
+    
+    /**
+     * Desenrolar estudiantes en un curso
+    */
+    public function desenroll(Request $request, Course $course, Student $student){
+        // 1. Autorización: comprobamos que el curso pertenece a una academia del usuario autenticado
+        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
+        
+        // 2. Enrolamos usando attach() sobre la relación N:N
+        $course->students()->detach($student->id);
+
+        return response()->json(['message' => 'Estudiante desenrolado correctamente']);
     }
 }
