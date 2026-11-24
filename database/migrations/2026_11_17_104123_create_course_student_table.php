@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('course_id')->constrained()->cascadeOnDelete();
             $table->foreignId('student_id')->constrained()->cascadeOnDelete();
-            $table->timestamp('enrolled_at');
+            $table->timestamp('enrolled_at')->useCurrent();
             $table->timestamps();
         });
     }

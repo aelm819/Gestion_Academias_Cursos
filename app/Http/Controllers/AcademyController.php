@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use App\Models\Academy;
 
 class AcademyController extends Controller
@@ -46,7 +47,7 @@ class AcademyController extends Controller
      */
     public function update(Request $request, Academy $academy)
     {
-        abort_unless($academy->user_id === $request->user()->id, 403, 'No autorizado');
+        Gate::authorize('update', $academy);
 
         $validated = $request->validate([
             'name'        => 'sometimes|required|string|max:255',
@@ -64,10 +65,8 @@ class AcademyController extends Controller
      */
     public function destroy(Request $request, Academy $academy)
     {
-        // Gate::autorize('delete', $academy);
-        abort_unless($academy->user_id === $request->user()->id, 403, 'No autorizado');
+        Gate::authorize('delete', $academy);
         $academy->delete();
-        return response()->json('Sin Contenido', 204);
-        // return response()->noContent(204);
+        return response()->noContent();
     }
 }

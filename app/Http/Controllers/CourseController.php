@@ -6,6 +6,7 @@ use App\Models\Academy;
 use App\Models\Course;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
@@ -14,7 +15,7 @@ class CourseController extends Controller
      */
     public function index(Academy $academy)
     {
-        
+
         return response()->json($academy->courses, 200);
     }
 
@@ -23,12 +24,7 @@ class CourseController extends Controller
      */
     public function store(Request $request, Academy $academy,)
     {
-
-        abort_unless(
-            $academy->user_id === $request->user()->id,
-            403,
-            'No autorizado'
-        );
+        Gate::authorize('update', $academy);
 
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -45,7 +41,7 @@ class CourseController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Course $course)
+    public function show(Academy $academy, Course $course)
     {
         return response()->json($course);
     }
@@ -53,9 +49,9 @@ class CourseController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Course $course)
+    public function update(Request $request, Academy $academy, Course $course)
     {
-        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
+        Gate::authorize('update', $course->academy);
 
         $validated = $request->validate([
             'name'        => 'sometimes|required|string|max:255',
@@ -71,44 +67,68 @@ class CourseController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request, Course $course)
+    public function destroy(Request $request, Academy $academy, Course $course)
     {
-        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
+        Gate::authorize('update', $course->academy);
         $course->delete();
-        return response()->json('Sin Contenido');
+        return response()->noContent();
     }
 
     /**
      * ver los Estudiantes de una Curso
      */
-    public function students(Course $course) {
+    public function students(Course $course)
+    {
         $course->students;
-        return response()->json($course);
+        return response()->json($course->students);
     }
 
     /**
      * Enrolar estudiantes en un curso
      */
-    public function enroll(Request $request, Course $course, Student $student){
-        // 1. Autorización: comprobamos que el curso pertenece a una academia del usuario autenticado
-        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
-        
-        // 2. Enrolamos usando attach() sobre la relación N:N
+    public function enroll(Request $request, Course $course, Student $student)
+    {
+        Gate::authorize('update', $course->academy);
+
+        // 1. Comprobar si ya está matriculado
+        if ($course->students()->where('student_id', $student->id)->exists()) {
+            return response()->json([
+                'message' => 'El estudiante ya está matriculado en este curso'
+            ], 409);
+        }
+
+        // 2. Comprobar si el curso está lleno
+        if ($course->students()->count() >= $course->capacity) {
+            return response()->json([
+                'message' => 'El curso ha alcanzado su capacidad máxima'
+            ], 422);
+        }
+
+        // 3. Matricular y devolver 201 Created
         $course->students()->attach($student->id);
 
-        return response()->json(['message' => 'Estudiante enrolado correctamente']);
+        return response()->json([
+            'message' => 'Estudiante enrolado correctamente'
+        ], 201);
     }
-    
+
     /**
      * Desenrolar estudiantes en un curso
-    */
-    public function desenroll(Request $request, Course $course, Student $student){
-        // 1. Autorización: comprobamos que el curso pertenece a una academia del usuario autenticado
-        abort_unless($course->academy->user_id === $request->user()->id, 403, 'No autorizado');
-        
-        // 2. Enrolamos usando attach() sobre la relación N:N
-        $course->students()->detach($student->id);
+     */
+    public function desenroll(Request $request, Course $course, Student $student)
+    {
+        Gate::authorize('update', $course->academy);
 
-        return response()->json(['message' => 'Estudiante desenrolado correctamente']);
+        $detached = $course->students()->detach($student->id);
+
+        if ($detached === 0) {
+            return response()->json([
+                'message' => 'El estudiante no está matriculado en este curso'
+            ], 404);
+        }
+
+        return response()->json([
+            'message' => 'Estudiante desenrolado correctamente'
+        ], 200);
     }
 }
